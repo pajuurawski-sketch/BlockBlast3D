@@ -1,42 +1,39 @@
-
-name: Build Block Blast 3D
-
+name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-
+    branches: [ "main" ]
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Extract project ZIP
         run: |
-          unzip -o BlockBlast3D_Android_GitHub.zip -x ".github/workflows/build.yml" -d .
-          ls -la
-
+          ZIP=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Brak pliku ZIP w glownym katalogu repozytorium:"
+            ls -la
+            exit 1
+          fi
+          echo "Rozpakowuje: $ZIP"
+          unzip -o "$ZIP" -x ".github/*" -d .
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
       - name: Build APK
-        run: gradle assembleDebug
-
+        run: gradle assembleDebug --no-daemon
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
